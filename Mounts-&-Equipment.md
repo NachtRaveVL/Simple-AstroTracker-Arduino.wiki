@@ -1,85 +1,92 @@
 # Mounts & Equipment
 
-Astruino keeps the mount, cover, focuser, and observation device as separate pieces so each mechanism can be adapted to the hardware actually available.
+`AstroMount` is the registered astronomy object that turns a selected sky target into axis targets and owns the mount-specific cover, camera, and thermal helpers.
 
-## Telescope Mount
+## Mount Geometries
 
-`AstroMount` supports:
+Current mount types are:
 
-* Equatorial mounts
-* Alt/Az mounts
-* Single-axis mounts
-
-The mount stores the observer, active target, axis state, park position, guide offsets, limits, and optional driver/feedback connections.
+* `Astro_MountType_Equatorial`
+* `Astro_MountType_AltAzimuth`
+* `Astro_MountType_SingleAxis`
 
 ## Axis State
 
-Each `AstroAxisState` contains:
+Each `AstroAxisState` stores:
 
 * Current measured or estimated position
-* Current target
-* Maximum open-loop slew rate
-* Minimum and maximum software limits
-* Limit-enabled state
+* Current target position
+* Maximum rate used by the open-loop estimate
+* Optional minimum/maximum software limits
+* Whether those limits are enabled
 
-The mount can use open-loop position estimates or actual position feedback.
+A mount can have primary and secondary `AstroAxisDriver` attachments. A single-axis mount only uses the primary axis.
+
+## Target Resolution
+
+`setTarget(Astro_TargetType)` selects the active astronomical target.
+
+For equatorial tracking, the mount uses local sidereal time and the target's resolved equatorial coordinates. Alt/Az mounts convert the target into local azimuth/altitude using system location and time. Single-axis mounts advance at sidereal rate.
 
 ## Park and Unpark
 
-`park()` moves the mount toward the configured park position.
+`setParkPosition()` defines the physical park target.
 
-`unpark()` allows tracking to resume.
-
-The scheduler uses park state during safe stow so the cover is not closed while the telescope is still moving toward its safe position.
+`park()` stops tracking and commands the park coordinates. `unpark()` clears the parked state. `track()` only enables tracking when the mount is unparked, not parking, and has not hit a software limit.
 
 ## Software Limits
 
-Axis limits can reject a target outside the configured range.
+`setAxisLimits()` and `clearAxisLimits()` control per-axis limits.
 
-They are useful protection, but they are not a substitute for physical stops or limit switches where over-travel can damage the mount.
+If a commanded target exceeds an enabled limit, the target is clamped to the boundary, `_limitHit` is set, and tracking stops.
 
-Alt/Az azimuth motion supports wrapped movement so crossing the 0/360 degree boundary does not force an unnecessary long move.
+Software limits are not a substitute for physical limits/interlocks where over-travel can cause damage.
 
 ## Pulse Guiding
 
-`pulseGuide()` applies an angular guide offset to one axis based on direction, duration, and a multiple of sidereal rate.
-
-The correction remains separate from the base target position and can be cleared when required.
-
-## Axis Drivers
-
-Each axis can use an `AstroAxisDriver`.
-
-The mount can also use direct target and position callbacks.
-
-See [[Drivers & Scheduling]] for the driver layer.
+`pulseGuide()` applies a temporary guide offset based on direction, duration, and a multiple of sidereal rate. `clearGuideOffset()` removes pending guide correction.
 
 ## Cover
 
-`AstroCover` represents a generic open/close mechanism.
+Every mount owns an `AstroCover`.
 
 It supports:
 
-* Open and close commands
-* Travel rate
-* Travel timeout
-* Optional open limit sensor
-* Optional closed limit sensor
-* Fault state
+* Open / close / stop
+* Normalized position estimate
+* Configurable travel rate
+* Configurable travel timeout
+* Optional open-limit sensor
+* Optional closed-limit sensor
 * Attached actuator
+* Fault state and `clearFault()`
 
-This can represent a telescope cap, roof, panel, shutter, or similar mechanism.
+`AstroRelayMotorActuator` is the common two-output forward/reverse cover motor path, but another compatible actuator can be attached.
+
+## Camera
+
+Every mount owns an `AstroCamera` timing controller.
+
+It supports:
+
+* Interval mode
+* Exposure mode
+* Observation start/stop
+* Shutter pulse interval/exposure duration
+* Attached camera-shutter actuator
+
+This replaces the older documentation's separate `AstroObservationDevice` / `AstroCameraTrigger` model.
+
+## Thermal Balancer
+
+Every mount owns an `AstroThermalBalancer` for dew protection, electronics heating, camera cooling, and fan control.
+
+See the main README for current sensor/output attachments and thermal modes.
 
 ## Focuser
 
-`AstroFocuser` supports absolute and relative movement in integer steps.
+`AstroFocuser` remains a registered actuator object rather than a mount-owned sub-object. Application code can associate/use it with whichever optical train is appropriate.
 
-Optional feedback can report the real position instead of relying only on the commanded value.
+## Safe Closure
 
-## Observation Device
-
-`AstroObservationDevice` is the small common interface used by the scheduler.
-
-`AstroCameraTrigger` provides a simple ready/start/stop implementation for a shutter, relay, recorder, or application callback.
-
-The interface is intentionally broader than cameras so other observing equipment can fit the same scheduling path.
+The scheduler does not close a configured cover merely because daylight or a storm was detected. It first drives the mount toward park and checks that the camera thermal state is safe to stow.
