@@ -1,31 +1,38 @@
 # Targets Data & Library
 
-Astruino includes `AstroLib` so common targets can be addressed by ID without keeping the complete catalog expanded in RAM.
+Astruino separates registered target objects from the compact catalog/ephemeris data loaded by `AstroTargetsLibrary`.
 
-## Target Data
+## Target Objects
 
-`AstroTargetData` stores:
+`AstroTarget` is a registered object that selects an `Astro_TargetType` and checks out the corresponding library record as needed.
 
-* Target ID
+Current concrete classes are:
+
+* `AstroStaticTarget` - fixed catalog target using stored J2000 coordinates
+* `AstroDynamicTarget` - moving target resolved from UTC time
+
+`AstroFactory::addTarget()` chooses the appropriate concrete class.
+
+## Catalog Record
+
+`AstroTargetsLibData` is the actual target-library record. It stores:
+
+* Target type
 * Target class
-* Short ID
+* Catalog/object ID
 * Display name
-* J2000 right ascension
-* J2000 declination
-* Visual magnitude
+* J2000 right ascension in seconds of time
+* J2000 declination in arcseconds
 * Moving-target flag
-* Modified flag
 
-Fixed targets store compact J2000 coordinates.
-
-Moving targets resolve their coordinates for the requested time.
+`getCoordinates(unixTime)` returns resolved equatorial coordinates for the requested UTC time.
 
 ## Built-In Targets
 
-The current built-in catalog includes:
+The built-in data includes:
 
 * All 110 Messier objects
-* A useful set of bright stars
+* Useful bright-star targets
 * Sun
 * Moon
 * Mercury
@@ -36,42 +43,40 @@ The current built-in catalog includes:
 * Uranus
 * Neptune
 
-The goal is a practical built-in list for tracker testing and normal hobby use, not a replacement for a full astronomical catalog.
+## Global Library
+
+The current global instance is:
+
+```Arduino
+AstroTargetsLib
+```
+
+not the older `AstroLib` / `astroLib` names found in previous documentation.
 
 ## Checkout and Return
 
-`AstroTargetsLibrary` uses a checkout model.
+`AstroTargetsLibrary` uses reference-counted checkout/return behavior:
 
-When target data is requested:
+1. `checkoutTargetsData()` loads/returns the requested record.
+2. The library book count increases.
+3. Multiple users can share the same loaded record.
+4. `returnTargetsData()` decrements the count.
+5. A normal built-in record can be released when its count reaches zero.
 
-1. The library loads or creates the target record.
-2. The checkout count is incremented.
-3. Repeated users of the same target can share the loaded record.
-4. Returning the final normal checkout allows it to be released.
+This avoids keeping the entire catalog expanded in RAM.
 
-This follows the same memory-saving idea used by the crop library in Hydruino.
+## Mount Tracking
 
-## User Targets
+A mount can simply call:
 
-User-supplied target records can be installed and later removed.
+```Arduino
+mount->setTarget(Astro_TargetType_M42);
+```
 
-This is useful for:
+During tracking, `AstroMount` checks out that catalog entry, resolves its current coordinates, and returns the record again.
 
-* A favorite object not in the built-in set
-* A temporary comet or transient target
-* A local calibration point
-* Testing custom coordinate data
+## External and User Data
 
-## External Target Data
+The target library supports SD-card and EEPROM sources and user-supplied target records through `setUserTargetData()` / `dropUserTargetData()`.
 
-The library can be configured for SD-card or EEPROM target data.
-
-An external target-loader callback is also available when the application has another storage system.
-
-## Coordinates and Epoch
-
-Fixed catalog positions are stored as J2000 coordinates.
-
-Astruino applies the appropriate coordinate work when resolving a target for the current observation time.
-
-The target library is responsible for the catalog entry. The mount is responsible for turning the resolved sky position into physical axis targets.
+This allows custom targets or external catalog storage without changing the mount tracking interface.
