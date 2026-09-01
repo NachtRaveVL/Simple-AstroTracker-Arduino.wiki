@@ -8,8 +8,9 @@ The base model is hardware-neutral so controller logic can consume a stored valu
 
 * `AstroValueSensor`
 * `AstroCallbackSensor`
-* `AstroDigitalSensor`
+* `AstroBinarySensor`
 * `AstroAnalogSensor`
+* `AstroDigitalSensor`
 
 All derive from `AstroSensor`.
 
@@ -29,24 +30,32 @@ Measurements are associated with polling frames so the publisher can determine w
 
 This is a convenient bridge for an existing hardware library.
 
-## Digital Sensor
+## Binary Sensor
 
-`AstroDigitalSensor` reads a binary `AstroDigitalPin`.
+`AstroBinarySensor` reads a switch-style active/inactive state from an `AstroDigitalPin`.
 
 It supports:
 
 * Active-low pin handling through the pin configuration
-* Optional ISR notification
+* Optional ISR notification through `tryRegisterISR()`
 * Configurable minimum stable time before accepting a changed state
 * A binary state-change signal
+* Direct active-state queries through `isActive()`
 
-Factory helpers use digital sensors for limit switches and rain/wet indicators.
+Factory helpers use binary sensors for limit switches and rain/wet indicators:
+
+* `addLimitSwitch()`
+* `addRainIndicator()`
 
 ## Analog Sensor
 
 `AstroAnalogSensor` reads a normalized analog input and can apply user calibration/unit conversion.
 
 Factory helpers currently provide light, temperature, and position sensor starting points.
+
+## Digital Sensor
+
+`AstroDigitalSensor` is the intermediate class for digital protocol sensors. Simple switch-style inputs should use `AstroBinarySensor` instead so they receive the binary state, ISR, and minimum-stable-time behavior.
 
 ## Calibration
 
