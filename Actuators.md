@@ -1,65 +1,68 @@
 # Actuators
 
-Actuators are the controllable outputs Astruino uses for motors, relays, heaters, fans, focusers, and other equipment.
+Actuators are registered controllable outputs used for heaters, fans, shutter outputs, cover motors, focusers, and other equipment.
 
 ## Actuator Base
 
-`AstroActuator` stores:
+`AstroActuator` stores the actuator type, enable mode, normalized drive power, activation handles, continuous power usage, and parent rail/mount attachments.
 
-* Actuator type
-* Enablement mode
-* Current normalized power
-* Activation handles
-* Object identity
-
-Several parts of the controller can request the same actuator through activation handles. The actuator resolves those requests according to its enable mode.
+Multiple callers can request the same actuator through activation handles. The actuator resolves those requests according to its configured `Astro_EnableMode`.
 
 ## Callback Actuator
 
-`AstroCallbackActuator` sends normalized power to an application callback.
+`AstroCallbackActuator` sends normalized drive power to application code.
 
-This is useful when the real hardware is controlled by another motor, relay, or device library.
+Use it when the real hardware is controlled by another library or an external controller.
 
 ## Digital Actuator
 
-`AstroDigitalActuator` maps actuator state onto an `AstroDigitalPin`.
+`AstroDigitalActuator` drives a binary `AstroDigitalPin`.
 
-Typical uses include simple relays, heater enables, fans, and other binary loads.
+Typical uses include shutter relays, heater enables, and other on/off loads.
+
+## Relay Motor Actuator
+
+`AstroRelayMotorActuator` drives a bidirectional motor through separate forward and reverse digital outputs.
+
+Its signed-power convention matches `AstroCover`: positive drive is forward/open and negative drive is reverse/close. The factory helper `addCoverMotorRelay()` creates this actuator type for a cover motor.
+
+The actuator supplies hardware capability; it does not decide when a cover should open or close. That policy stays in `AstroCover` and the scheduler.
 
 ## Analog Actuator
 
 `AstroAnalogActuator` drives a normalized variable output through an `AstroAnalogPin`.
 
-This can be used for PWM-like heater, fan, lighting, or controller inputs when the connected hardware supports a variable command.
+Factory helpers use this for variable dew heaters, camera coolers, and fans.
 
-## Telescope Focuser
+## Focuser
 
-`AstroFocuser` is a position-based actuator for common stepper focusers and external focus controllers.
+`AstroFocuser` is a position-based actuator using integer device steps.
 
 It supports:
 
-* Absolute moves
-* Relative moves
-* Minimum and maximum position
-* Stop callback
+* Absolute movement
+* Relative movement
+* Minimum/maximum position
+* Stop/halt handling
 * Optional position feedback
+* Application move/stop callbacks
 
-Positions use integer device steps.
+## Factory Helpers
 
-## Activation Handling
+Current convenience builders include:
 
-Activation handles are useful when several processes want the same physical output.
+* `addDewHeaterRelay()`
+* `addDewHeaterPWM()`
+* `addCoverMotorRelay()`
+* `addCameraShutterRelay()`
+* `addCameraCoolerPWM()`
+* `addFanPWM()`
+* `addFocuser()`
 
-For example, thermal logic and another equipment-protection routine may both want a heater active. The actuator combines the active requests instead of making each caller own the output pin directly.
+These helpers choose the object identity position and register the new main object with the controller.
 
 ## Power Rails
 
-Electrical capacity can be tracked with [[Rails]].
+Actuators can be linked to software power rails for shared-capacity decisions. See [[Rails]].
 
-A rail is a software resource model. Real fuses, current limiting, wiring protection, and correctly sized power hardware are still required.
-
-## Hardware Safety
-
-Do not drive motors, heaters, shutters, roofs, or other meaningful loads directly from MCU pins.
-
-Use motor drivers, relay interfaces, fusing, grounding, isolation, and emergency controls appropriate to the actual equipment.
+Real electrical protection is still required. Do not drive motors, heaters, TECs, roof motors, or similar loads directly from MCU pins.
