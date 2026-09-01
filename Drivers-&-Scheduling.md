@@ -1,92 +1,92 @@
 # Drivers & Scheduling
 
-Drivers and the scheduler sit between astronomy targets and physical equipment.
+Drivers and the scheduler solve different parts of the tracking problem.
 
-They solve different problems.
+**An axis driver tells physical hardware where one mount axis should move.**
 
-**A driver tells one mount axis where to move.**
+**The scheduler decides what each registered mount should be doing through the observing cycle.**
 
-**The scheduler decides what the observing system should be doing.**
+# Axis Drivers
 
-# Drivers
-
-`AstroAxisDriver` is the hardware-neutral interface used by a mount axis.
-
-It provides:
-
-* Target position command
-* Stop command
-* Current target query
-* Optional position feedback
+`AstroAxisDriver` is the hardware-neutral base used by a mount axis. It provides target-position, stop, update, target-query, and optional position-feedback operations.
 
 ## Callback Axis Driver
 
-`AstroCallbackAxisDriver` forwards target, stop, and optional position feedback through application callbacks.
+`AstroCallbackAxisDriver` forwards target and stop requests to application callbacks. An optional callback can return measured axis position.
 
-This is the normal bridge when the actual motor hardware already has its own library.
+Use this when a motor driver, motion planner, encoder controller, or external telescope controller already has its own library.
 
 ## Servo Axis Driver
 
-`AstroServoAxisDriver` maps an axis angle onto a normalized analog output.
+`AstroServoAxisDriver` maps an angular target over a configured degree range onto a normalized analog output.
 
-It is intended for simple position-commanded servo hardware within a configured angular range.
+It is useful for simple position-commanded servo hardware.
 
-More complex stepper or motor systems can use the callback driver or another `AstroAxisDriver` implementation.
+## STEP/DIR Axis Driver
+
+`AstroStepDirAxisDriver` directly drives common STEP/DIR hardware from the controller update loop.
+
+It provides:
+
+* STEP output
+* Direction output
+* Optional enable output
+* Steps-per-degree conversion
+* Configurable maximum steps per second
+* Internal step position/target tracking
+* Position feedback through the driver's tracked step count
+
+This is a straightforward embedded STEP/DIR path, not a replacement for a high-end acceleration planner. Hardware that needs tightly timed high-rate stepping can be adapted through `AstroCallbackAxisDriver` instead.
 
 # Scheduler
 
-`AstroScheduler` coordinates nighttime operation.
+`AstroScheduler` creates one `AstroTracking` process for each registered mount.
 
-The main sequence is:
+The current internal tracking stages are:
 
-`DayStowed → Deploying → Cooling → Slewing → Settling → Observing → Warming → Stowing → SafeStowed`
+`Init`, `Warm`, `Deploy`, `Acquire`, `Track`, `Stow`
 
-A separate `Fault` state is used when mount or cover motion cannot safely complete.
+These are the states actually used by the current scheduler implementation. A separate legacy `Astro_SchedulerStage` enum still exists in the public defines, but it is not the state machine currently driving `AstroTracking`.
 
-## Deployment
+## Init
 
-When the sun is below the configured deployment altitude and conditions are safe, the scheduler can open the cover and prepare the mount.
+The process decides where it belongs based on storm state, nighttime state, and whether pre-dusk heating is due.
 
-## Cooling
+## Warm
 
-If camera thermal control is in use, the scheduler can wait for the observing temperature to stabilize before slewing and beginning the session.
+The camera remains stopped, the mount is parked, thermal mode remains day-storage oriented, and the cover remains/returns closed. This stage is used for configured pre-dusk heating before nighttime deployment.
 
-## Slew and Settle
+## Deploy
 
-The mount is given the requested target.
+The camera remains stopped, the mount stays parked, thermal mode changes to nighttime observing, and the cover is commanded open.
 
-Once the axes are aligned within the configured tolerance, the scheduler requires them to remain settled for the configured time before observing begins.
+Once there is no configured cover or the cover reports aligned/not moving without fault, the process can advance.
 
-## Observing
+## Acquire
 
-The observation device is started when the mount is ready.
+The cover remains open, the mount is unparked, and tracking is enabled. The stage continues until the mount reports aligned with its current target.
 
-The scheduler can continue environmental reporting while the session is active.
+## Track
 
-## Morning Warm and Stow
+Night-observing thermal behavior continues and the mount remains tracking. When the camera controller reports ready, observation can start.
 
-When morning twilight reaches the configured stow altitude, observing stops and the mount is commanded toward park.
+## Stow
 
-If the camera has been cooled, the warming stage can bring it back toward a safe stow condition before the normal stowing stage closes the cover.
+Observation stops and the mount is commanded to park.
 
-The cover is only commanded closed after the mount reports parked.
+The cover is only commanded closed after:
 
-## Unsafe Conditions
+* The mount reports parked, and
+* `cameraSafeToStow()` is true.
 
-An unsafe observation state enters the scheduler's `SafeStowed` path.
+A storming trigger forces the scheduler toward this stage. Once fully stowed and conditions/timing permit, the process can later return to warm or deploy.
 
-Observation stops, the mount parks, thermal control moves to the safe-stowed mode, and the cover closes after the mount reaches park.
+## Twilight and Reporting
 
-## Fault Handling
+The scheduler calculates daily and next-day sunrise/sunset from system location when location is available. It can also log periodic temperature and wind-speed reports from mount attachments.
 
-Mount limit faults and cover movement faults stop normal observation progress.
+`setPreDuskHeatingMins()` controls the configured warmup interval. `setReportInterval()` controls environmental report cadence.
 
-A cover travel timeout can be used when a commanded motion never reaches its limit sensor.
+## Safety Boundary
 
-The physical installation should still have independent protection for failure modes that software cannot catch.
-
-## Thermal Control
-
-The scheduler can use `AstroThermalBalancer` alongside the observing sequence.
-
-Dew protection, electronics heat, fan output, and optional camera cooling remain separate from the mount geometry while sharing the same session timing.
+The scheduler coordinates safe order of operations, but it is still software. Covers/roofs that can collide with the telescope should have real limit switches and independent interlocks where needed.
