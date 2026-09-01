@@ -1,56 +1,53 @@
 # Triggers
 
-Triggers turn measurements or application conditions into stable state changes.
+Triggers convert sensor measurements into condition state used by mounts, rails, and scheduler logic.
 
-Typical astronomy uses include:
-
-* Wind above a safe limit
-* Temperature below a heater threshold
-* Position outside a desired range
-* Rain detected
-* Equipment state held long enough to trust
+Current triggers are sensor-backed `AstroSubObject` instances rather than registered top-level controller objects.
 
 ## Trigger Base
 
-`AstroTrigger` stores:
+`AstroTrigger` owns a sensor attachment and tracks:
 
-* Current state
-* Pending state
-* Pending-state start time
-* Minimum stable time
+* Current `Astro_TriggerState`
+* Selected measurement row
+* Measurement units/conversion
+* De-trigger tolerance
+* Optional de-trigger delay
 
-A requested change must remain stable for the configured time before the trigger accepts it.
+It publishes state changes through its trigger signal.
 
-## Threshold Trigger
+## Measurement Value Trigger
 
-`AstroThresholdTrigger` compares one numeric value with a threshold.
+`AstroMeasurementValueTrigger` compares one measurement against a threshold.
 
-It can trigger above or below the configured value.
+It can trigger below or above that threshold. A separate de-trigger tolerance provides hysteresis when returning to the non-triggered state.
 
-A tolerance adds hysteresis around the threshold so a noisy measurement does not rapidly flip state.
+The factory helper is `addThresholdTrigger()`.
 
-## Range Trigger
+## Measurement Range Trigger
 
-`AstroRangeTrigger` uses a low and high boundary.
+`AstroMeasurementRangeTrigger` compares a measurement against low/high limits.
 
-It can trigger when the value is inside or outside the configured range.
+It can trigger outside or inside the configured range and also supports de-trigger tolerance/delay.
 
-## Stable Time
+The factory helper is `addRangeTrigger()`.
 
-Weather sensors and mechanical contacts can change briefly without representing a useful state change.
+## De-Trigger Delay vs Digital Stable Time
 
-Stable time provides a simple filter:
+These are separate mechanisms:
 
-1. A new state is observed.
-2. The trigger records when it began.
-3. The state is only accepted if it remains present long enough.
+* `AstroDigitalSensor::setStateStableTime()` filters a changed binary input before the sensor accepts it.
+* A trigger's de-trigger delay controls how long the trigger remains asserted while the measured condition is returning to normal.
 
-This is useful for switch bounce, wind gusts, and noisy environmental inputs.
+This distinction avoids making the trigger responsible for raw switch debouncing.
 
-## Triggers Versus Scheduler Policy
+## Mount Conditions
 
-A trigger answers a condition question.
+A mount currently has dedicated trigger attachments for:
 
-The scheduler decides what the system should do about that condition.
+* Heating need
+* Storming/unsafe-weather condition
 
-For example, a wind trigger may report unsafe weather. The scheduler can then stop observing and begin a safe stow.
+The scheduler reads those trigger states when deciding whether to warm, deploy, track, or stow.
+
+A trigger reports the condition. It does not directly drive motors or heaters.
