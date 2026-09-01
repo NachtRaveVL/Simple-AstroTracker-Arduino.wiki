@@ -1,85 +1,68 @@
 # Extra Goodies Supplied
 
-The Astruino repository includes examples, source validators, target-data tools, and UI scaffolding in addition to the core source.
+The repository includes examples, host tests, catalog/string tooling, and shared UI infrastructure in addition to the core controller source.
 
 ## Examples
 
-The current `develop` branch includes:
+The current `develop` tree includes:
 
 ### `examples/SimpleEquatorial`
 
-A compact two-axis equatorial tracker example using user-supplied axis callbacks.
+A basic two-axis equatorial tracking sketch intended to demonstrate mount-axis hardware setup.
 
 ### `examples/AstroLibLookup`
 
-Shows target checkout, coordinate lookup, and return through `AstroLib`.
+Target-library lookup/coordinate work.
 
 ### `examples/NightSession`
 
-Shows the mount, cover, camera trigger, environment state, logger, and scheduler working together.
+A fuller nighttime automation example around mount, cover, camera, environment, logger, and scheduler concepts.
 
 ### `examples/ThermalCamera`
 
-Demonstrates the thermal and camera-cooling path.
+Thermal/camera-control example.
 
 ### `examples/DataWriter`
 
-Supports target-data export workflows.
+External target/string data workflow support.
+
+The public API is changing on `develop`; if an example conflicts with a current header, the current header is authoritative until that example is brought forward.
 
 ## Host Tests
 
-Core software tests can run on a development machine:
+The test project can be run with:
 
 ```sh
 cmake -S tests -B build-host
 cmake --build build-host
 ctest --test-dir build-host --output-on-failure
-python3 tests/validate_source.py
 ```
 
-These are useful for astronomy math, scheduler state changes, mount logic, serialization, enum conversion, and source validation.
+Host tests are useful for astronomy math, object behavior, scheduling, measurements, serialization, and regression checks.
 
-## Real Tracker Tests
+They cannot prove real motor polarity, gear ratio, backlash, mechanical stiffness, switch wiring, roof travel, cable behavior, or weather response.
 
-A host test cannot prove:
+## Data and Enum Tools
 
-* Motor polarity
-* Gear ratio
-* Backlash
-* Axis calibration
-* Home or limit-switch wiring
-* Roof or shutter travel
-* Cable routing
-* Structural stiffness
-* Weather response
+Development/test sketches support tasks such as:
 
-Test the actual mechanism at low risk before unattended operation.
-
-## Target and Enum Tools
-
-The repository includes development sketches for:
-
-* Target library export
-* Enum trie generation/export
+* Target-library export
+* Generated enum string decoding
 * Enum conversion checks
 * JSON export checks
 
-These support the compact data and string systems used by the library.
+These exist to keep the embedded string/catalog representation compact and reproducible.
 
-## Optional UI
+## UI Infrastructure
 
-The shared tcMenu adapter files are present.
+Astruino carries the shared tcMenu/display/input scaffolding used by the controller family. Astruino-specific menu/screens are not yet complete.
 
-Astruino-specific menu content is still TODO work. The UI scaffolding exists so it can follow the same layout as the related controller projects when that layer is filled in.
+## Optional Communications
 
-## Optional Networking
+Build flags can enable WiFi, AT-command WiFi, Ethernet, GPS, and MQTT.
 
-WiFi, ESP-AT WiFi, Ethernet, MQTT, and remote interfaces are optional.
+None is required for the local astronomy/mount/scheduler model.
 
-Normal tracking should not depend on them.
+## Hardware Validation
 
-## `extra`
-
-The `extra` directory can hold selected device documentation and project support material.
-
-Always verify the exact hardware revision against the manufacturer's documentation before wiring it into the tracker.
+Use low-risk manual testing before unattended operation. Host software tests do not replace verifying the real mechanism, interlocks, power system, and environmental behavior.
