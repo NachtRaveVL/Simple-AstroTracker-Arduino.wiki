@@ -1,103 +1,98 @@
 # Objects & Data
 
-Astruino represents the tracking system as identifiable objects connected through lightweight attachments and interfaces.
+Astruino uses registered objects for shared system entities and `AstroSubObject` helpers for state that belongs under another object.
 
-The main object families include:
+## Registered Object Families
 
-* Actuators
-* Sensors
-* Mounts
-* Rails
-* Covers
-* Observation devices
+`AstroIdentity` currently recognizes these top-level families:
 
-Smaller helper objects can sit underneath those registered objects without needing their own top-level identity.
+* Actuator
+* Sensor
+* Target
+* Mount
+* Rail
 
-## Object Identity
+Covers, cameras, thermal balancers, axis drivers, and triggers do not need separate registered identities.
 
-`AstroIdentity` stores the broad object family, the object type within that family, a position index, a readable key string, and a hashed key.
+## Identity
 
-This gives the controller a stable way to refer to an object without depending on a temporary C++ pointer.
+`AstroIdentity` stores object family/type, position index, readable key string, and hashed key.
 
-## Objects and Sub-Objects
+This lets saved attachments and runtime lookup refer to an object by stable identity instead of depending on a temporary C++ address.
 
-`AstroObject` is the base for registered system objects.
+## AstroObject
 
-It provides:
+`AstroObject` provides:
 
 * Identity access
-* Update handling
-* Linkage tracking
-* Revision tracking
+* Shared-pointer lookup
+* Update / low-memory hooks
+* Object linkages
+* Revision/modified tracking
 * Save-data allocation
-* Low-memory handling
 
-`AstroSubObject` is a lightweight child that borrows identity and revision behavior from its parent.
+## AstroSubObject
 
-## Attachments
+`AstroSubObject` keeps a parent pointer and borrows identity/revision behavior from that parent when appropriate.
 
-Attachments connect independently created objects without making the higher-level class depend on one hardware implementation.
+Mount-owned cover/camera/thermal objects and trigger objects use this lighter-weight pattern.
 
-The current attachment set includes:
+## Registration
 
-* Actuator attachments
-* Sensor attachments
-* Axis-driver attachments
-* Mount attachments
-* Rail attachments
-* Trigger attachments
-* Observation-device attachments
+`AstroObjectRegistration` stores registered objects in the controller and provides:
 
-Sensor attachments also keep the selected measurement row and optional conversion parameter.
+* `registerObject()`
+* `unregisterObject()`
+* `objectById()`
+* First-open / first-taken position searches
+
+The factory helpers use this registration layer when creating main objects.
+
+## Dynamic Links and Attachments
+
+`AstroDLinkObject` stores a delayed/resolvable object reference.
+
+Current attachment classes include:
+
+* `AstroAttachment`
+* `AstroActuatorAttachment`
+* `AstroSensorAttachment`
+* `AstroAxisDriverAttachment`
+* `AstroTriggerAttachment`
+
+Actuator attachments manage activation handles. Sensor attachments manage measurement row/conversion state. Axis-driver attachments directly hold the non-registered driver shared pointer.
 
 ## Linkages
 
-Registered objects can track who is linked to them.
+When registered objects are attached to other registered objects, linkages allow the library to track dependencies and clear stale references during object removal.
 
-This is useful when an object is removed or replaced because dependent objects can be told to drop stale references instead of continuing to use an invalid pointer.
+## System Data
 
-## Revision Tracking
+`AstroSystemData` stores controller-level persistent setup, including:
 
-`AstroObject` stores a revision value and uses the sign of that value to indicate modified state.
-
-Persistent changes can therefore be distinguished from temporary runtime state.
-
-## System and Object Data
-
-`AstroSystemData` contains controller-level settings such as:
-
+* System/measurement/UI modes
 * System name
-* System mode
-* Measurement mode
 * Time-zone offset
 * Polling interval
-* Observer location
-* Scheduler settings
-* Logger settings
-* Publisher settings
+* Autosave configuration
+* Network configuration
+* Latitude / longitude / altitude
+* Scheduler sub-data
+* Logger sub-data
+* Publisher sub-data
 
-`AstroObjectData` stores the common identity and revision fields needed to reconstruct an object.
+## Object Data
 
-`AstroCalibrationData` stores the linear calibration used by compatible measurements and outputs.
-
-## JSON Storage
-
-System, object, target, measurement, scheduler, logger, publisher, and calibration records provide JSON serialization where the current implementation needs it.
-
-The data layer stays separate from the live object so a saved record is not tied to the memory address of a running object.
+`AstroObjectData` is the common serializable base for registered object data. Derived data types save class-specific configuration such as mount limits, actuator pins, sensor pins, rail settings, and camera settings.
 
 ## Calibration
 
-`AstroCalibrationData` uses the familiar linear form:
+`AstroCalibrationData` stores a linear `y = A*x + B` transform and calibration units.
 
-`y = A*x + B`
+It can be configured from two points, voltages, a range, scale, or common servo range.
 
-It can be built from two points, a range, a scale, or a servo-style range.
+## JSON and Binary Storage
 
-Calibration belongs close to the physical device. Coordinate and scheduling logic should work with meaningful values rather than compensate for an incorrectly scaled sensor or output later.
+The controller can serialize system/object data through JSON or binary streams and can use EEPROM/SD (plus optional WiFiStorage) as backing storage.
 
-## Practical Rule
-
-Persistent configuration belongs in the serialized data.
-
-Temporary movement state, current sensor readings, active guide offsets, and other live control results belong in runtime objects unless there is a clear reason to restore them after a restart.
+Runtime readings and current motion progress stay in live objects unless the corresponding saved-data structure explicitly includes them.
