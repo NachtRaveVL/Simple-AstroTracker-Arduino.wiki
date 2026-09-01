@@ -1,54 +1,48 @@
 # Rails
 
-Power rails let Astruino track shared electrical capacity for telescope and observatory equipment.
+Power rails are registered software objects that coordinate shared electrical capacity for linked actuators.
 
-They are an automation-level resource model, not circuit protection.
+They are automation-level resource models, not circuit protection.
 
-## Rail Model
+## Rail Base
 
-`AstroRail` stores:
+`AstroRail` stores the rail type/nominal voltage and common capacity state. It also manages linked objects and exposes a capacity-change signal.
 
-* Rail type
-* Nominal voltage
-* Maximum configured power
-* Current requested power
+Current concrete rail classes are `AstroSimpleRail` and `AstroRegulatedRail`.
 
-A request can be accepted or rejected based on the remaining configured capacity.
+## Simple Rail
+
+`AstroSimpleRail` limits how many linked actuators can be active at once.
+
+This is useful when the loads on a rail are similar enough that a simple active-device count is a practical approximation.
+
+Create one with:
+
+```Arduino
+auto rail = astroController.addSimplePowerRail(Astro_RailType_DC12V, 2);
+```
+
+## Regulated Rail
+
+`AstroRegulatedRail` models a maximum-power budget.
+
+It can use:
+
+* Configured maximum power
+* Attached power-usage sensor
+* Attached limit trigger
+* Linked actuator continuous-power data
+
+The rail uses those values when deciding whether another actuator can activate.
+
+Create one with `addRegulatedPowerRail()`.
 
 ## Why Rails Matter
 
-A telescope system may have several loads that are individually valid but not all desirable at the same time.
-
-Examples include:
-
-* Mount motors
-* Dew heaters
-* Camera cooling
-* Cover or roof motors
-* Focusers
-* Fans
-* Auxiliary electronics
-
-A limited battery, DC supply, or field power system may need those loads coordinated.
-
-## Request and Release
-
-Equipment can request a number of watts from the rail.
-
-When the work is finished, that capacity is released.
-
-A rail with no configured maximum can be treated as effectively unlimited by the software.
+A field telescope may have mount motors, dew heaters, camera cooling, fans, a focuser, and a cover mechanism sharing the same source. Rail objects let software coordinate those requests before every load is enabled at once.
 
 ## Hardware Protection Still Comes First
 
-Software capacity tracking cannot protect against:
+Software rails cannot protect against shorts, failed drivers, welded relays, incorrect wire sizing, ground faults, battery faults, or controller crashes.
 
-* A short circuit
-* A failed motor driver
-* A welded relay
-* Incorrect wire sizing
-* Ground faults
-* Battery faults
-* A controller crash
-
-Use correctly rated hardware protection for the actual installation.
+Use properly rated fuses, wiring, connectors, current limits, and power supplies.
