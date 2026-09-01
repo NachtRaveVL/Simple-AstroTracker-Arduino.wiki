@@ -1,12 +1,10 @@
 # Sensors
 
-Sensors provide Astruino with measured information from the telescope, environment, and supporting equipment.
+Sensors are registered objects that provide measured information to mounts, thermal logic, triggers, rails, logging, and publishing.
 
-The base model is hardware-neutral so the same controller logic can consume a stored value, callback, GPIO input, ADC input, or a custom adapter.
+The base model is hardware-neutral so controller logic can consume a stored value, callback result, GPIO input, ADC input, or a custom sensor adapter.
 
-## Sensor Classes
-
-The current source provides:
+## Current Sensor Classes
 
 * `AstroValueSensor`
 * `AstroCallbackSensor`
@@ -17,71 +15,55 @@ All derive from `AstroSensor`.
 
 ## Sensor Base
 
-`AstroSensor` stores:
+`AstroSensor` stores sensor type, measurement units, the latest measurement, calibration linkage, measurement state, and its registered object identity.
 
-* Sensor type
-* Measurement units
-* Latest measurement
-* Object identity
-
-Polling updates the measurement timestamp and polling frame.
+Measurements are associated with polling frames so the publisher can determine whether data is current for a collection cycle.
 
 ## Value Sensor
 
-`AstroValueSensor` holds a value supplied by application code.
-
-This is useful for measurements that already come from another library or controller.
+`AstroValueSensor` stores a scalar supplied directly by application code.
 
 ## Callback Sensor
 
-`AstroCallbackSensor` obtains the next value through a user callback.
+`AstroCallbackSensor` calls application code to obtain the next scalar value.
 
-This is a convenient adapter for hardware libraries that do not fit the built-in pin classes.
+This is a convenient bridge for an existing hardware library.
 
 ## Digital Sensor
 
-`AstroDigitalSensor` reads a binary value from an `AstroDigitalPin`.
+`AstroDigitalSensor` reads a binary `AstroDigitalPin`.
 
-Typical uses include:
+It supports:
 
-* Home switches
-* Open/closed contacts
-* Rain contacts
-* Fault inputs
-* Other discrete equipment states
+* Active-low pin handling through the pin configuration
+* Optional ISR notification
+* Configurable minimum stable time before accepting a changed state
+* A binary state-change signal
+
+Factory helpers use digital sensors for limit switches and rain/wet indicators.
 
 ## Analog Sensor
 
-`AstroAnalogSensor` reads a normalized value from an `AstroAnalogPin`.
+`AstroAnalogSensor` reads a normalized analog input and can apply user calibration/unit conversion.
 
-Possible uses include:
+Factory helpers currently provide light, temperature, and position sensor starting points.
 
-* Position potentiometers
-* Light sensors
-* Current sensing
-* Analog weather sensors
-* Other conditioned analog signals
+## Calibration
 
-The raw electrical range still needs to be safe for the MCU and calibrated for the actual device.
+`AstroCalibrationData` applies a linear `y = A*x + B` transformation. A sensor can use controller-stored calibration data to convert raw normalized readings into engineering values.
+
+## Mount Sensor Attachments
+
+A mount currently exposes attachments used by the scheduler/thermal system for items such as ambient temperature and wind speed. Its thermal balancer has additional attachments for humidity, optics temperature, camera sensor temperature, and camera body temperature.
 
 ## Position Feedback
 
-A mount axis can obtain feedback directly from its axis driver or from the mount's position callback.
+Axis position feedback belongs to the axis-driver interface. If `getPositionDegrees()` returns a measured position, `AstroMount` uses it. Otherwise, the mount advances an internal rate-limited estimate.
 
-The important part is that the returned value represents the same physical angle the mount model expects.
+## Sensor vs Trigger
 
-Software limits are only useful when the position information behind them is trustworthy.
+A sensor answers **what was measured?**
 
-## Environmental Measurements
+A [[Triggers|trigger]] answers **has a configured condition been reached?**
 
-Temperature and humidity are especially useful for dew control.
-
-Other weather measurements can be adapted into the sensor model and used by the application to set the controller's `safeToObserve` state.
-
-## Sensor Role
-
-A sensor answers "what is happening?"
-
-A [[Triggers|trigger]] answers "has a configured condition been reached?"
-
-A [[Drivers & Scheduling|driver or scheduler]] decides what action follows.
+The scheduler or another controller component decides what action follows.
