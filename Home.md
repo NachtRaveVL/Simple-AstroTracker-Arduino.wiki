@@ -1,6 +1,6 @@
 # Astruino Wiki
 
-Astruino is a configurable automation controller for DIY astronomical tracking systems built around Arduino-compatible microcontrollers. The current `develop` version is **Simple-AstroTracker-Arduino v0.7.2.0**.
+Astruino is a configurable automation controller for DIY astronomical tracking systems built around Arduino-compatible microcontrollers. The current version is **Simple-AstroTracker-Arduino v0.7.2.0**.
 
 The project is aimed at garage-built trackers, converted telescope mounts, small observatories, roll-off roofs, and other hobby astronomy equipment. Normal operation can remain entirely local: a reliable clock and known system location are enough for tracking. GPS, WiFi, Ethernet, MQTT, and UI support are optional additions.
 
