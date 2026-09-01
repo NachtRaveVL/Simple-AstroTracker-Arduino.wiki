@@ -1,76 +1,65 @@
 # Measurements & Publishing
 
-Astruino uses measurement objects so sensor data keeps its engineering meaning as it moves through the controller.
+Astruino keeps sensor values in measurement structures so values retain timestamp, polling-frame, and unit information as they move through the controller.
 
-## Measurement Model
+## Measurement Types
 
-The measurement system supports:
+The current measurement model includes:
 
-* Binary measurements
-* Single-value measurements
-* Double-value measurements
-* Triple-value measurements
+* `AstroBinaryMeasurement`
+* `AstroSingleMeasurement`
+* `AstroDoubleMeasurement`
+* `AstroTripleMeasurement`
 
-Common metadata includes:
+All derive from `AstroMeasurement`.
 
-* Timestamp
+## Common Metadata
+
+Every measurement contains:
+
+* UTC timestamp
 * Polling frame
-* Value or values
-* Units for numeric rows
+* Measurement type
+
+Numeric rows also carry `Astro_UnitsType`.
 
 ## Measurement Rows
 
-Multi-value sensors can expose several related values in one measurement.
+Multi-value measurements expose multiple rows. Helpers such as `getMeasurementValue()`, `getMeasurementUnits()`, `getMeasurementRowCount()`, and `getAsSingleMeasurement()` provide row access.
 
-Attachments select the row they need. This keeps a trigger or publisher from accidentally consuming the wrong value from a multi-row device.
-
-## Units
-
-`AstroSingleMeasurement` can convert compatible values between supported units.
-
-Angle and other wrapped values also have helpers for normalizing around a range.
-
-For mount feedback, units and scaling need to match the axis model. Smooth bad data is still bad pointing data.
+`AstroSensorAttachment` remembers the selected measurement row and can convert the result into requested units.
 
 ## Polling Frames
 
-Polling frames give the controller a way to tell whether several values belong to the same collection cycle.
-
-The publisher uses those frames to decide when a complete row of configured sensor data is ready.
+The controller's data loop advances the polling frame and requests current sensor readings. Frames let Astruino distinguish a fresh reading from a value carried from an earlier collection cycle.
 
 ## Logger
 
-`AstroLogger` records system events.
+`AstroLogger` is the event/logging subsystem.
 
-Useful events include:
+It supports:
 
-* Deployment and stow
-* Cover movement or fault
-* Mount limit faults
-* Observation start and stop
-* Unsafe-condition changes
-* Thermal state changes
+* Info/warning/error filtering through `Astro_LogLevel`
+* System/process/status logging helpers
+* SD-card text logging
+* Optional WiFiStorage logging
+* A log signal for application observers
 
-The logger can write through an optional sink. It does not require networking.
+The scheduler uses it for events such as environmental reports and sequence start/end messages.
 
 ## Publisher
 
-`AstroPublisher` collects selected sensor values into polling-frame columns.
+`AstroPublisher` builds polling-frame data columns from registered sensors.
 
-When the configured columns for a frame are ready, the publisher sends the completed row to its configured sink.
+It supports:
 
-File, MQTT, database, or application-specific backends can be layered on top without changing the measurement model.
+* SD-card CSV output
+* Optional WiFiStorage CSV output
+* Optional MQTT publishing
+* A publish signal for application observers
 
-## Networking Is Not Required
+Publishing is separate from control. Losing an optional destination should not redefine mount geometry or local scheduler logic.
 
-The publisher can be used with a local sink.
+## Sampling vs Historical Output
 
-MQTT or another network route is only needed when the data actually needs to leave the controller over a network.
-
-Tracking should continue normally if the publishing destination is unavailable.
-
-## Sampling Versus Publishing
-
-A position sensor may need frequent updates for control while historical data only needs to be written every few seconds or minutes.
-
-Use the control rate required by the hardware and a reporting rate appropriate to the data being collected.
+Control feedback may need to be updated more frequently than historical sensor data needs to be written. Keep the control rate appropriate to the mechanism and the publishing rate appropriate to storage/network requirements.
