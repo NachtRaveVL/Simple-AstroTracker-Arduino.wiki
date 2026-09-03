@@ -75,8 +75,6 @@ It supports:
 * Shutter pulse interval/exposure duration
 * Attached camera-shutter actuator
 
-This replaces the older documentation's separate `AstroObservationDevice` / `AstroCameraTrigger` model.
-
 ## Thermal Balancer
 
 Every mount owns an `AstroThermalBalancer` for dew protection, electronics heating, camera cooling, and fan control.
