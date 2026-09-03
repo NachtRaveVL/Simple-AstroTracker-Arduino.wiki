@@ -1,10 +1,10 @@
 # Extra Goodies Supplied
 
-The repository includes examples, host tests, catalog/string tooling, and shared UI infrastructure in addition to the core controller source.
+The repository includes examples, host tests, catalog/string tooling, and optional UI infrastructure in addition to the core controller source.
 
 ## Examples
 
-The current `develop` tree includes:
+The repository includes:
 
 ### `examples/SimpleEquatorial`
 
@@ -26,7 +26,6 @@ Thermal/camera-control example.
 
 External target/string data workflow support.
 
-The public API is changing on `develop`; if an example conflicts with a current header, the current header is authoritative until that example is brought forward.
 
 ## Host Tests
 
@@ -55,7 +54,7 @@ These exist to keep the embedded string/catalog representation compact and repro
 
 ## UI Infrastructure
 
-Astruino carries the shared tcMenu/display/input scaffolding used by the controller family. Astruino-specific menu/screens are not yet complete.
+tcMenu/display/input support is optional and can be omitted from builds that do not need a local UI.
 
 ## Optional Communications
 
