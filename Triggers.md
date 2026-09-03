@@ -36,7 +36,7 @@ The factory helper is `addRangeTrigger()`.
 
 These are separate mechanisms:
 
-* `AstroDigitalSensor::setStateStableTime()` filters a changed binary input before the sensor accepts it.
+* `AstroBinarySensor::setStateStableTime()` filters a changed binary input before the sensor accepts it.
 * A trigger's de-trigger delay controls how long the trigger remains asserted while the measured condition is returning to normal.
 
 This distinction avoids making the trigger responsible for raw switch debouncing.
