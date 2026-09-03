@@ -79,7 +79,7 @@ The controller can initialize/save through EEPROM, SD card, JSON streams, binary
 
 WiFi, AT-command WiFi, Ethernet, MQTT, and tcMenu are build-time optional features. Basic local tracking does not require them.
 
-The shared tcMenu infrastructure is present, while Astruino-specific menus/screens remain incomplete work.
+tcMenu/display/input support is optional. Basic local tracking does not depend on the GUI.
 
 ## Source Map
 
