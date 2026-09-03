@@ -48,10 +48,8 @@ The built-in data includes:
 The current global instance is:
 
 ```Arduino
-AstroTargetsLib
+astroTargetsLib
 ```
-
-not the older `AstroLib` / `astroLib` names found in previous documentation.
 
 ## Checkout and Return
 
